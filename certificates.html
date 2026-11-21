@@ -30,6 +30,7 @@ button.pri{background:var(--accent);color:#fff}
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .hint{font-size:12px;color:var(--mut);margin-top:6px;line-height:1.6}
 .stage{overflow:hidden;border-radius:6px;border:1px solid var(--line);background:#fff;position:sticky;top:20px;align-self:start}
+@media(max-width:900px){.stage{order:-1;top:0;z-index:20;border-radius:0}input[type=text],input[type=number],textarea,select{font-size:16px}.app{padding:8px;gap:10px}}
 #scaler{transform-origin:top left}
 #cert{width:1308px;height:924px;position:relative;direction:ltr;overflow:hidden;user-select:none;touch-action:none;background:
  linear-gradient(115deg,transparent 0 18%,rgba(190,190,195,.28) 18% 30%,transparent 30%),
@@ -41,13 +42,14 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .el img,.el svg{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
 .el.sel{outline:2px dashed #e5484d;outline-offset:2px}
 #handle{position:absolute;width:18px;height:18px;background:#e5484d;border:2px solid #fff;border-radius:50%;cursor:nwse-resize;display:none;z-index:9}
-#cert.exporting .sel{outline:none}#cert.exporting #handle{display:none!important}
+#cert.exporting .sel{outline:none}#cert.exporting #handle,#cert.exporting .guide{display:none!important}
+.guide{position:absolute;background:#e5484d;display:none;pointer-events:none;z-index:8}#gv{top:0;bottom:0}#gh{left:0;right:0}
 @media print{
  @page{size:A4 landscape;margin:0}
  body{background:#fff}.panel{display:none!important}
  .app{display:block;padding:0}.stage{border:0;border-radius:0;overflow:visible;position:static;height:794px!important}
  #scaler{transform:scale(.858)!important}
- .el.sel{outline:none}#handle{display:none!important}
+ .el.sel{outline:none}#handle,.guide{display:none!important}
  html,body{height:794px;overflow:hidden}
 }
 </style>
@@ -59,6 +61,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   <label>اختر عنصر</label><select id="sel"></select>
   <div id="props"></div>
   <div class="row"><button id="btnAdd">+ صندوق نص جديد</button><button id="btnDel">حذف الصندوق</button></div>
+  <div class="row"><button id="btnUndo">↶ تراجع</button><button id="btnRedo">↷ إعادة</button></div>
+  <label class="chk"><input type="checkbox" id="chkSnap" checked> خطوط الإرشاد والمغناطيس أثناء السحب</label>
   <div class="hint">اسحب العنصر بالماوس أو الإصبع، والدائرة الحمراء في الركن لتغيير العرض/الحجم، والأسهم للتحريك الدقيق (Shift = 10 بكسل).</div>
  </details>
  <details><summary>الصور والخلفية</summary>
@@ -69,19 +73,38 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   
   <div class="row"><button id="btnBgReset">استرجاع الخلفية الافتراضية</button></div>
  </details>
+ <details><summary>القوالب (قالب لكل كورس)</summary>
+  <label>القوالب المحفوظة</label><select id="tplSel"></select>
+  <label>اسم القالب</label><input type="text" id="tplName" placeholder="مثال: Payroll Course">
+  <div class="row"><button class="pri" id="tplSave">حفظ</button><button id="tplLoad">تحميل</button><button id="tplDel">حذف</button></div>
+  <div class="row"><button id="tplExp">تصدير القوالب</button></div>
+  <label>استيراد قوالب (ملف json)</label><input type="file" accept=".json" id="tplImp">
+  <div class="hint">القالب بيحفظ الأماكن والنصوص والخطوط والألوان. الصور والخلفية والخطوط المرفوعة مش بتتحفظ جواه. التصدير والاستيراد لنقل القوالب بين الكمبيوتر والموبايل.</div>
+ </details>
+ <details><summary>الرقم التسلسلي وQR</summary>
+  <div class="g2"><div><label>بادئة الرقم</label><input type="text" id="serPfx"></div><div><label>الرقم الحالي</label><input type="number" id="serNum" min="0"></div></div>
+  <div class="g2"><div><label>عدد الخانات</label><input type="number" id="serPad" min="1" max="10"></div><div><label class="chk"><input type="checkbox" id="serInc"> زيّد بعد كل تنزيل</label></div></div>
+  <label>محتوى الـ QR (استخدم {serial} {name} {course} {date})</label><input type="text" id="qrTpl">
+  <div class="hint">ممكن تكتب رابط تحقق زي https://موقعك/verify?id={serial}. لو الشهادات من شيت، الرقم بيزيد مع كل صف بادئ من «الرقم الحالي». كل واحد منهم صندوق تقدر تحرّكه أو تخفيه.</div>
+ </details>
  <details><summary>الخطوط</summary>
   <label>Tan Mon Cheri (ملف ttf / otf / woff)</label><input type="file" accept=".ttf,.otf,.woff,.woff2" id="upF1">
   <label>TT Trugs (ملف ttf / otf / woff)</label><input type="file" accept=".ttf,.otf,.woff,.woff2" id="upF2">
   <div class="hint">الخطين مش متاحين أونلاين، فارفع ملفاتهم هنا وهتظهر في قائمة الخطوط لكل صندوق. الافتراضي: Tan Mon Cheri للعنوان والاسم، وTT Trugs لباقي النصوص.</div>
  </details>
  <details><summary>رفع شيت Excel</summary>
-  <label>ملف xlsx / xls / csv (الأعمدة بالترتيب: الاسم، اسم الكورس، التاريخ)</label>
+  <label>ملف xlsx / xls / csv (الأعمدة بالترتيب: الاسم، اسم الكورس، التاريخ، الإيميل اختياري)</label>
   <input type="file" accept=".xlsx,.xls,.csv" id="upXls">
   <label class="chk"><input type="checkbox" id="chkHead" checked> الصف الأول عناوين</label>
   <div class="g2"><div><label>العمود 1 يروح في</label><select id="m0"></select></div><div><label>العمود 2 يروح في</label><select id="m1"></select></div></div>
   <label>العمود 3 يروح في</label><select id="m2"></select>
   <div class="row"><button id="rPrev">◀</button><span id="rInfo">لا يوجد ملف</span><button id="rNext">▶</button></div>
   <div class="row"><button class="pri" id="btnAllPdf">كل الشهادات في ملف PDF واحد</button><button id="btnSepPdf">PDF منفصل لكل صف</button><button id="btnAll">PNG لكل صف</button></div>
+ </details>
+ <details><summary>إرسال الشهادات بالإيميل</summary>
+  <div class="hint">1) حط الإيميل في العمود الرابع بالشيت. 2) نزّل «PDF منفصل لكل صف» وارفع الملفات لفولدر في Google Drive. 3) نزّل ملف بيانات الإرسال وافتحه في Google Sheets. 4) من Extensions ثم Apps Script الصق السكريبت، حط رقم الفولدر وشغّل sendCertificates. الحد اليومي حوالي 100 إيميل للحساب العادي.</div>
+  <div class="row"><button class="pri" id="btnCsv">تنزيل ملف بيانات الإرسال (CSV)</button><button id="btnGas">نسخ السكريبت</button></div>
+  <textarea id="gas" readonly style="direction:ltr;min-height:130px;font-size:12px"></textarea>
  </details>
  <label>اسم الملف عند التنزيل (الجزء الأول)، ويتبعه « - اسم المتدرب »</label><input type="text" id="pfx" value="PRAXI Certificate">
  <div class="hint" id="fnPrev"></div>
@@ -92,11 +115,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   <button id="btnReset">استرجاع الافتراضي</button>
  </div>
 </div>
-<div class="stage"><div id="scaler"><div id="cert"><div id="handle"></div></div></div></div>
+<div class="stage"><div id="scaler"><div id="cert"><div id="gv" class="guide"></div><div id="gh" class="guide"></div><div id="handle"></div></div></div></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script>
 var $=function(i){return document.getElementById(i)};
 var FS={cf1:"'CF1','Poiret One',sans-serif",cf2:"'CF2',Outfit,sans-serif",poiret:"'Poiret One',sans-serif",outfit:"Outfit,sans-serif",mont:"Montserrat,sans-serif",script:"'Mrs Saint Delafield',cursive",cairo:"Cairo,sans-serif"};
@@ -122,12 +146,15 @@ function defaults(){return [
  T("sig","اسم الموقّع (خط التوقيع)",724,56,"script",{x:843,w:320,c:"#2b2b3a",lh:1,text:"labeeb Meshel"}),
  {id:"logo",n:"اللوجو",t:"img",x:96,y:78,w:150,h:62,svg:LOGO,src:null},
  {id:"stamp",n:"الختم",t:"img",x:215,y:712,w:170,h:130,svg:STAMP,src:null},
- {id:"sigimg",n:"صورة التوقيع",t:"img",x:843,y:690,w:320,h:90,svg:"",src:null}
+ {id:"sigimg",n:"صورة التوقيع",t:"img",x:843,y:690,w:320,h:90,svg:"",src:null},
+ T("serial","الرقم التسلسلي",884,16,"cf2",{x:504,w:300,ls:2,c:"#4a4540",text:"PRX-0001"}),
+ {id:"qr",n:"QR Code",t:"img",x:574,y:712,w:140,h:140,svg:"",src:null}
 ]}
 var EL=defaults(),SK="praxi-cert-v2",cur=null,sc=1,cert=$("cert"),handle=$("handle");
 try{var sv=JSON.parse(localStorage.getItem(SK)||"[]");sv.forEach(function(s){var e=EL.filter(function(x){return x.id===s.id})[0];if(e)Object.assign(e,s);else if(s.custom)EL.push(s)})}catch(e){}
 function byId(i){return EL.filter(function(e){return e.id===i})[0]}
-function save(){try{localStorage.setItem(SK,JSON.stringify(EL.map(function(e){var o={};for(var k in e){if(k!=="d"&&k!=="src"&&k!=="svg")o[k]=e[k]}return o})))}catch(x){}}
+function ser(){return JSON.stringify(EL.map(function(e){var o={};for(var k in e){if(k!=="d"&&k!=="src"&&k!=="svg")o[k]=e[k]}return o}))}
+function save(){try{localStorage.setItem(SK,ser())}catch(x){}clearTimeout(ht);ht=setTimeout(commit,450)}
 function mkDom(e){var d=document.createElement("div");d.className="el";d.id="el-"+e.id;cert.insertBefore(d,handle);e.d=d}
 function paint(e){
  if(!e.d)mkDom(e);var d=e.d,s=d.style;
@@ -135,10 +162,11 @@ function paint(e){
  if(e.t==="text"){s.height="auto";s.fontSize=e.fs+"px";s.fontFamily=FS[e.f];s.color=e.c;s.letterSpacing=e.ls+"px";s.textAlign=e.al;s.fontWeight=e.b?700:400;s.lineHeight=e.lh;s.whiteSpace="pre-wrap";s.paddingLeft=(e.al==="center"?e.ls:0)+"px";d.textContent=e.text}
  else if(e.t==="shape"){s.height=e.h+"px";s.background=e.c}
  else{s.height=e.h+"px";d.innerHTML=e.src?"":(e.svg||"");s.backgroundImage=e.src?"url("+e.src+")":"none";s.backgroundSize="contain";s.backgroundPosition="center";s.backgroundRepeat="no-repeat"}
+ if(e.id==="name"||e.id==="t1"||e.id==="dates"||e.id==="serial")qrQ();
  if(cur===e)place();save();
 }
 function place(){var e=cur;if(!e){handle.style.display="none";return}
- handle.style.display="block";handle.style.left=(e.x+e.w-9)+"px";handle.style.top=(e.y+e.d.offsetHeight-9)+"px"}
+ var h=Math.max(18,Math.round(26/sc));handle.style.width=handle.style.height=h+"px";handle.style.display="block";handle.style.left=(e.x+e.w-h/2)+"px";handle.style.top=(e.y+e.d.offsetHeight-h/2)+"px"}
 function paintAll(){EL.forEach(paint)}
 function fillSel(){var s=$("sel");s.innerHTML="";EL.forEach(function(e){var o=document.createElement("option");o.value=e.id;o.textContent=e.n;s.appendChild(o)})}
 function select(id){
@@ -179,7 +207,7 @@ function buildProps(){
  $("btnDel").style.display=e.custom?"":"none";
 }
 $("sel").addEventListener("change",function(){select($("sel").value)});
-$("btnAdd").onclick=function(){var id="c"+Date.now(),e=T(id,"صندوق نص "+(EL.length-17),400,30,"cf2",{text:"نص جديد",c:"#4a4540"});e.custom=1;e.w=600;e.x=354;EL.push(e);fillSel();paint(e);select(id)};
+$("btnAdd").onclick=function(){var id="c"+Date.now(),e=T(id,"صندوق نص "+(EL.filter(function(x){return x.custom}).length+1),400,30,"cf2",{text:"نص جديد",c:"#4a4540"});e.custom=1;e.w=600;e.x=354;EL.push(e);fillSel();paint(e);select(id)};
 $("btnDel").onclick=function(){if(!cur||!cur.custom)return;var e=cur;select(null);e.d.remove();EL.splice(EL.indexOf(e),1);fillSel();save()};
 /* drag + resize */
 var st=null;
@@ -192,11 +220,11 @@ cert.addEventListener("pointerdown",function(ev){
 });
 cert.addEventListener("pointermove",function(ev){
  if(!st)return;var dx=(ev.clientX-st.px)/sc,dy=(ev.clientY-st.py)/sc,e=st.e;
- if(st.m==="mv"){e.x=Math.round(st.x+dx);e.y=Math.round(st.y+dy)}
+ if(st.m==="mv"){e.x=Math.round(st.x+dx);e.y=Math.round(st.y+dy);if($("chkSnap").checked)snapTo(e);else hideG()}
  else{e.w=Math.max(10,Math.round(st.w+dx));if(e.t==="img")e.h=Math.round(e.w*st.h/st.w);else if(e.t==="shape")e.h=Math.max(1,Math.round(st.h+dy))}
  paint(e);buildProps();
 });
-function endDrag(){st=null}
+function endDrag(){st=null;hideG()}
 cert.addEventListener("pointerup",endDrag);cert.addEventListener("pointercancel",endDrag);
 document.addEventListener("keydown",function(ev){
  if(!cur||/INPUT|TEXTAREA|SELECT/.test(ev.target.tagName))return;
@@ -214,7 +242,7 @@ $("btnBgReset").onclick=function(){cert.style.background=""};
 function loadFont(id,fam){up(id,function(buf){new FontFace(fam,buf).load().then(function(f){document.fonts.add(f);paintAll()}).catch(function(){alert("الملف ده مش ملف خط صالح.")})},true)}
 loadFont("upF1","CF1");loadFont("upF2","CF2");
 /* export */
-function shot(name){
+function shot(name){refreshQR();
  var s=$("scaler"),prev=s.style.transform;
  var ready=document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve();
  function done(){}
@@ -222,17 +250,18 @@ function shot(name){
   var a=document.createElement("a");a.download=name.replace(/[\\\/:*?"<>|]/g,"_")+".png";a.href=c.toDataURL("image/png");a.click()})
  .catch(function(){done();alert("تعذّر إنشاء الصورة. جرّب الطباعة / PDF.")});
 }
-$("btnPng").onclick=function(){shot(fname(byId("name").text))};
+$("btnPng").onclick=function(){shot(fname(byId("name").text)).then(bump)};
 $("btnPrint").onclick=function(){window.print()};
 $("btnReset").onclick=function(){if(!confirm("استرجاع كل الأماكن والنصوص للوضع الافتراضي؟"))return;EL.forEach(function(e){if(e.d)e.d.remove()});EL=defaults();try{localStorage.removeItem(SK)}catch(x){}cur=null;fillSel();paintAll();select(null)};
 /* excel */
 var rows=[],ri=0;
 function targets(){return EL.filter(function(e){return e.t==="text"})}
-function fillMaps(){[["m0","name"],["m1","t1"],["m2","dates"]].forEach(function(m){var s=$(m[0]);s.innerHTML="";targets().forEach(function(e){var o=document.createElement("option");o.value=e.id;o.textContent=e.n;s.appendChild(o)});s.value=m[1]})}
+function fillMaps(){[["m0","name"],["m1","t1"],["m2","dates"]].forEach(function(m){var s=$(m[0]),pv=s.value;s.innerHTML="";targets().forEach(function(e){var o=document.createElement("option");o.value=e.id;o.textContent=e.n;s.appendChild(o)});s.value=pv&&byId(pv)?pv:m[1]})}
 function fmt(v){if(v instanceof Date){return v.getUTCDate()+" "+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][v.getUTCMonth()]+" "+v.getUTCFullYear()}return String(v==null?"":v).trim()}
 function showRow(){
  if(!rows.length){$("rInfo").textContent="لا يوجد ملف";return}
  var r=rows[ri];["m0","m1","m2"].forEach(function(m,i){var e=byId($(m).value);if(e){e.text=fmt(r[i]);paint(e)}});
+ applySerial((+SET.serNum||0)+ri);refreshQR();
  $("rInfo").textContent=(ri+1)+" / "+rows.length;if(cur&&cur.t==="text")buildProps();
 }
 function parseXls(buf){
@@ -252,11 +281,11 @@ try{var pv=localStorage.getItem("praxi-cert-pfx");if(pv)$("pfx").value=pv}catch(
 function fname(n){var p=($("pfx").value||"PRAXI Certificate").trim();return (p+" - "+n).replace(/[\\\/:*?"<>|]/g,"_")}
 function fnPrev(){$("fnPrev").textContent="اسم الملف: "+fname(byId("name").text)+".pdf"}
 $("pfx").addEventListener("input",function(){try{localStorage.setItem("praxi-cert-pfx",$("pfx").value)}catch(x){}fnPrev()});
-function snap(){var r=document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve();return r.then(function(){return html2canvas(cert,{scale:2,backgroundColor:null,useCORS:true,width:1308,height:924,x:0,y:0,scrollX:0,scrollY:0,windowWidth:1400,windowHeight:1000,onclone:function(doc){doc.getElementById("scaler").style.transform="none";var g=doc.querySelector(".stage");g.style.overflow="visible";g.style.height="auto";g.style.position="static";g.style.border="0";doc.getElementById("cert").classList.add("exporting")}})})}
+function snap(){refreshQR();var r=document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve();return r.then(function(){return html2canvas(cert,{scale:2,backgroundColor:null,useCORS:true,width:1308,height:924,x:0,y:0,scrollX:0,scrollY:0,windowWidth:1400,windowHeight:1000,onclone:function(doc){doc.getElementById("scaler").style.transform="none";var g=doc.querySelector(".stage");g.style.overflow="visible";g.style.height="auto";g.style.position="static";g.style.border="0";doc.getElementById("cert").classList.add("exporting")}})})}
 function newPdf(){return new window.jspdf.jsPDF({orientation:"landscape",unit:"mm",format:"a4"})}
 function addPg(p,c,first){if(!first)p.addPage();p.addImage(c.toDataURL("image/jpeg",0.95),"JPEG",0,0,297,210)}
 function pdfFail(){alert("تعذّر إنشاء ملف PDF. جرّب الطباعة / PDF.")}
-$("btnPdf").onclick=function(){snap().then(function(c){var p=newPdf();addPg(p,c,true);p.save(fname(byId("name").text)+".pdf")}).catch(pdfFail)};
+$("btnPdf").onclick=function(){snap().then(function(c){var p=newPdf();addPg(p,c,true);p.save(fname(byId("name").text)+".pdf");bump()}).catch(pdfFail)};
 function allPdf(sep){
  if(!rows.length){alert("ارفع شيت Excel الأول.");return}
  var pdf=sep?null:newPdf(),i=0;
@@ -272,9 +301,93 @@ function allPdf(sep){
 $("btnAllPdf").onclick=function(){allPdf(false)};
 $("btnSepPdf").onclick=function(){allPdf(true)};
 setInterval(fnPrev,600);
-function fit(){var s=document.querySelector(".stage");sc=Math.min(1,s.clientWidth/1308);$("scaler").style.transform="scale("+sc+")";s.style.height=(924*sc)+"px"}
-window.addEventListener("resize",fit);
-fillSel();fillMaps();paintAll();select(null);fit();
+/* ===== history (undo/redo) ===== */
+var hist=[],hi=-1,ht=null;
+function commit(){var j=ser();if(hist[hi]===j)return;hist=hist.slice(0,hi+1);hist.push(j);if(hist.length>80)hist.shift();hi=hist.length-1}
+function applyState(sv){
+ var im={};EL.forEach(function(e){if(e.src)im[e.id]=e.src;if(e.d)e.d.remove()});
+ EL=defaults();
+ sv.forEach(function(o){var e=byId(o.id);if(e)Object.assign(e,o);else if(o.custom)EL.push(o)});
+ EL.forEach(function(e){if(im[e.id])e.src=im[e.id]});
+ cur=null;fillSel();fillMaps();paintAll();select(null);
+}
+function undo(){clearTimeout(ht);commit();if(hi>0){hi--;applyState(JSON.parse(hist[hi]));hist[hi]=ser()}}
+function redo(){clearTimeout(ht);if(hi<hist.length-1){hi++;applyState(JSON.parse(hist[hi]));hist[hi]=ser()}}
+$("btnUndo").onclick=undo;$("btnRedo").onclick=redo;
+document.addEventListener("keydown",function(ev){if((ev.ctrlKey||ev.metaKey)&&!/INPUT|TEXTAREA|SELECT/.test(ev.target.tagName)){if(ev.key==="z"){ev.preventDefault();undo()}else if(ev.key==="y"){ev.preventDefault();redo()}}});
+/* ===== guides + snapping ===== */
+var gv=$("gv"),gh=$("gh");
+function hideG(){gv.style.display=gh.style.display="none"}
+function showG(x,y){var t=Math.max(1,2/sc);
+ if(x!=null){gv.style.display="block";gv.style.left=x+"px";gv.style.width=t+"px"}else gv.style.display="none";
+ if(y!=null){gh.style.display="block";gh.style.top=y+"px";gh.style.height=t+"px"}else gh.style.display="none"}
+function snapTo(e){
+ var T=6/sc,w=e.w,h=e.d.offsetHeight,xs=[654],ys=[462],bx=null,by=null,gx=null,gy=null;
+ EL.forEach(function(o){if(o===e||o.v===false||!o.d)return;var oh=o.d.offsetHeight;xs.push(o.x,o.x+o.w/2,o.x+o.w);ys.push(o.y,o.y+oh/2,o.y+oh)});
+ [0,w/2,w].forEach(function(d){xs.forEach(function(c){var df=c-(e.x+d);if(Math.abs(df)<T&&(bx===null||Math.abs(df)<Math.abs(bx))){bx=df;gx=c}})});
+ [0,h/2,h].forEach(function(d){ys.forEach(function(c){var df=c-(e.y+d);if(Math.abs(df)<T&&(by===null||Math.abs(df)<Math.abs(by))){by=df;gy=c}})});
+ if(bx!==null)e.x+=Math.round(bx);if(by!==null)e.y+=Math.round(by);
+ showG(gx,gy);
+}
+/* ===== settings: serial + QR ===== */
+var SET={serPfx:"PRX-"+new Date().getFullYear()+"-",serNum:1,serPad:4,serInc:true,qrTpl:"PRAXI Certificate | {serial} | {name} | {course} | {date}"};
+try{Object.assign(SET,JSON.parse(localStorage.getItem("praxi-cert-set")||"{}"))}catch(x){}
+function saveSet(){try{localStorage.setItem("praxi-cert-set",JSON.stringify(SET))}catch(x){}}
+$("serPfx").value=SET.serPfx;$("serNum").value=SET.serNum;$("serPad").value=SET.serPad;$("serInc").checked=SET.serInc;$("qrTpl").value=SET.qrTpl;
+function serText(n){var t=String(n);while(t.length<(+SET.serPad||1))t="0"+t;return SET.serPfx+t}
+function applySerial(n){var e=byId("serial");if(e){e.text=serText(n);paint(e)}}
+["serPfx","serNum","serPad","serInc","qrTpl"].forEach(function(id){$(id).addEventListener("input",function(){var el=$(id);SET[id]=el.type==="checkbox"?el.checked:el.value;saveSet();applySerial(+SET.serNum||0);refreshQR()})});
+function bump(){if(!SET.serInc)return;SET.serNum=(+SET.serNum||0)+1;$("serNum").value=SET.serNum;saveSet();applySerial(SET.serNum)}
+if(window.qrcode&&qrcode.stringToBytesFuncs&&qrcode.stringToBytesFuncs["UTF-8"])qrcode.stringToBytes=qrcode.stringToBytesFuncs["UTF-8"];
+var qt=null;function qrQ(){clearTimeout(qt);qt=setTimeout(refreshQR,60)}
+function refreshQR(){
+ var q=byId("qr");if(!q||!window.qrcode)return;
+ var t=SET.qrTpl.split("{serial}").join(byId("serial").text).split("{name}").join(byId("name").text).split("{course}").join(byId("t1").text).split("{date}").join(byId("dates").text);
+ try{var k=qrcode(0,"M");k.addData(t);k.make();var n=k.getModuleCount(),d="",r,c;
+  for(r=0;r<n;r++)for(c=0;c<n;c++)if(k.isDark(r,c))d+="M"+c+","+r+"h1v1h-1z";
+  var v=n+4;q.src="data:image/svg+xml;base64,"+btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 '+v+' '+v+'" shape-rendering="crispEdges"><rect x="-2" y="-2" width="'+v+'" height="'+v+'" fill="#fff"/><path d="'+d+'" fill="#000"/></svg>');paint(q)}catch(x){}
+}
+/* ===== templates ===== */
+var TP={};try{TP=JSON.parse(localStorage.getItem("praxi-cert-tpl")||"{}")}catch(x){}
+function tplFill(){var s=$("tplSel");s.innerHTML="";Object.keys(TP).forEach(function(k){var o=document.createElement("option");o.value=k;o.textContent=k;s.appendChild(o)})}
+function tplStore(){try{localStorage.setItem("praxi-cert-tpl",JSON.stringify(TP))}catch(x){alert("مساحة التخزين في المتصفح خلصت.")}}
+$("tplSave").onclick=function(){var n=$("tplName").value.trim();if(!n){alert("اكتب اسم القالب الأول.");return}TP[n]=ser();tplStore();tplFill();$("tplSel").value=n};
+$("tplLoad").onclick=function(){var k=$("tplSel").value;if(k&&TP[k]){commit();applyState(JSON.parse(TP[k]));$("tplName").value=k;applySerial(+SET.serNum||0);refreshQR()}};
+$("tplDel").onclick=function(){var k=$("tplSel").value;if(k&&confirm("حذف القالب «"+k+"»؟")){delete TP[k];tplStore();tplFill()}};
+$("tplExp").onclick=function(){var a=document.createElement("a");a.download="PRAXI certificate templates.json";a.href=URL.createObjectURL(new Blob([JSON.stringify(TP)],{type:"application/json"}));a.click()};
+$("tplImp").addEventListener("change",function(ev){var f=ev.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var o=JSON.parse(r.result);for(var k in o)TP[k]=o[k];tplStore();tplFill()}catch(x){alert("الملف ده مش ملف قوالب صالح.")}};r.readAsText(f)});
+/* ===== email list + Apps Script ===== */
+var GAS=[
+"var FOLDER_ID = 'PUT_DRIVE_FOLDER_ID_HERE';",
+"function sendCertificates() {",
+"  var sh = SpreadsheetApp.getActiveSheet();",
+"  var rows = sh.getDataRange().getValues();",
+"  var folder = DriveApp.getFolderById(FOLDER_ID);",
+"  for (var i = 1; i < rows.length; i++) {",
+"    var r = rows[i]; // A Name, B Email, C Course, D Date, E Serial, F File, G Status",
+"    if (!r[1] || r[6]) continue;",
+"    var files = folder.getFilesByName(r[5]);",
+"    if (!files.hasNext()) { sh.getRange(i + 1, 7).setValue('File not found'); continue; }",
+"    var body = 'Dear ' + r[0] + ',\\n\\nCongratulations on completing ' + r[2] + '.\\nYour certificate is attached.\\nCertificate No: ' + r[4] + '\\n\\nBest regards,\\nPRAXI Academy';",
+"    try {",
+"      GmailApp.sendEmail(r[1], 'Your PRAXI Certificate - ' + r[2], body, {attachments: [files.next().getBlob()], name: 'PRAXI Academy'});",
+"      sh.getRange(i + 1, 7).setValue('Sent');",
+"    } catch (e) { sh.getRange(i + 1, 7).setValue('Error: ' + e.message); }",
+"  }",
+"}"].join("\n");
+$("gas").value=GAS;
+$("btnGas").onclick=function(){var g=$("gas");try{navigator.clipboard.writeText(GAS).then(function(){$("btnGas").textContent="اتنسخ ✓";setTimeout(function(){$("btnGas").textContent="نسخ السكريبت"},1500)})}catch(x){g.select();document.execCommand("copy")}};
+function csvQ(v){return '"'+String(v==null?"":v).split('"').join('""')+'"'}
+$("btnCsv").onclick=function(){
+ if(!rows.length){alert("ارفع شيت Excel الأول.");return}
+ var out=[["Name","Email","Course","Date","Serial","File","Status"]];
+ rows.forEach(function(r,i){var n=fmt(r[0]);out.push([n,fmt(r[3]),fmt(r[1]),fmt(r[2]),serText((+SET.serNum||0)+i),fname(n||i+1)+".pdf",""])});
+ var a=document.createElement("a");a.download=fname("Email List")+".csv";
+ a.href=URL.createObjectURL(new Blob(["\uFEFF"+out.map(function(r){return r.map(csvQ).join(",")}).join("\r\n")],{type:"text/csv;charset=utf-8"}));a.click();
+};
+function fit(){var s=document.querySelector(".stage"),m=window.innerWidth<=900,hMax=m?window.innerHeight*0.5:window.innerHeight-42;sc=Math.min(1,s.clientWidth/1308,hMax/924);var off=Math.max(0,(s.clientWidth-1308*sc)/2);$("scaler").style.transform="translateX("+off+"px) scale("+sc+")";s.style.height=(924*sc)+"px";place()}
+window.addEventListener("resize",fit);window.addEventListener("orientationchange",function(){setTimeout(fit,300)});
+fillSel();fillMaps();paintAll();applySerial(+SET.serNum||0);select(null);fit();tplFill();refreshQR();commit();
 </script>
 </body>
 </html>
